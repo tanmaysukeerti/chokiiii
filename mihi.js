@@ -31,19 +31,20 @@ const GAME_CONFIG = Object.freeze({
   tileSize: 16,
   scale: 3, // renders 16x16 tiles as 48x48 crisp pixels
   durationSec: 90,
+  targetChocolate: 6,
   hotspotMaxAgeSec: 25,
-  distractionCooldownSec: 6,
-  distractionRadius: 240,
+  distractionCooldownSec: 9,
+  distractionRadius: 280,
   distractionTtlSec: 3.5,
   stealRadius: 54,
   confuseDurationSec: 0.8,
   cryDurationSec: 4.0,
-  cryAlertRadius: 200,
+  cryAlertRadius: 255,
   cryAlertTtlSec: 3.0,
   comboWindowSec: 4.0,
-  catchRadius: 26,
+  catchRadius: 25,
   zachSightRange: 230,
-  zachMemorySec: 2.0,
+  zachMemorySec: 5.0,
   maxHotspots: 5,
   playerName: 'Mihi',
   chaserName: 'Zach',
@@ -53,35 +54,25 @@ const GAME_CONFIG = Object.freeze({
 const CELL_SIZE = GAME_CONFIG.tileSize * GAME_CONFIG.scale; // 48px on screen
 
 // 0 = floor, 1 = wall, 2 = table/furniture (solid), 3 = exit door (walkable)
-const MAP_DATA = [
-  [1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 1],
-  [1, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-];
+const MAP_DATA = [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,0,2,2,0,0,0,2,2,0,1,0,2,2,2,2,2,2,0,1],[1,0,2,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],[1,0,2,2,0,0,0,0,0,0,1,0,0,0,0,2,2,0,0,1],[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],[1,1,1,1,0,0,1,1,1,1,1,1,1,1,0,0,1,1,1,1],[1,0,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,2,2,0,0,0,0,0,0,0,0,0,0,2,2,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,0,2,2,2,0,0,0,0,0,0,0,0,0,0,2,2,2,0,1],[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,3,3,1,1,1,1,1,1,1,1,1]];
+const FURNITURE = [{"x":2,"y":1,"w":2,"h":3,"type":"bed"},{"x":7,"y":1,"w":2,"h":1,"type":"cabinet"},{"x":12,"y":1,"w":6,"h":1,"type":"counter"},{"x":15,"y":3,"w":2,"h":1,"type":"table"},{"x":8,"y":6,"w":4,"h":1,"type":"cake"},{"x":2,"y":8,"w":3,"h":1,"type":"table"},{"x":15,"y":8,"w":3,"h":1,"type":"table"},{"x":2,"y":11,"w":3,"h":1,"type":"table"},{"x":15,"y":11,"w":3,"h":1,"type":"table"}];
 
 const PHASE_LABELS = [
-  'Calm Entry',
-  'Early Thefts',
-  `${GAME_CONFIG.chaserName} Investigates`,
-  `${GAME_CONFIG.investigatorName} Searches`,
-  'Active Patrol',
-  'Party Lockdown',
+  'Party is calm',
+  'Stay unnoticed',
+  'Zach is watching',
+  'Meghana is watching',
+  'Both guards are alert',
+  'Party lockdown',
 ];
 
 function getPartyPhase(timeLeft) {
   const elapsed = GAME_CONFIG.durationSec - timeLeft;
-  if (elapsed < 15) return 0;
-  if (elapsed < 30) return 1;
-  if (elapsed < 45) return 2;
-  if (elapsed < 60) return 3;
-  if (elapsed < 75) return 4;
+  if (elapsed < 5) return 0;
+  if (elapsed < 15) return 1;
+  if (elapsed < 30) return 2;
+  if (elapsed < 48) return 3;
+  if (elapsed < 68) return 4;
   return 5;
 }
 
@@ -96,6 +87,11 @@ function createInitialState() {
     combo: 0,
     comboTimer: 0,
     suspicion: 0,
+    stamina: 1,
+    sprintExhausted: false,
+    sprinting: false,
+    threat: "clear",
+    teamIntel: null,
     distractionCooldown: 0,
     caughtBy: null,
     alerts: [],
@@ -109,6 +105,7 @@ function pushAlert(state, x, y, radius = 180, source = 'cry', ttl = 3.0) {
 
 function updateAlerts(state, dt) {
   state.phase = getPartyPhase(state.timeLeft);
+  if(state.teamIntel){state.teamIntel.ttl-=dt;if(state.teamIntel.ttl<=0)state.teamIntel=null;}
 
   for (let i = state.alerts.length - 1; i >= 0; i--) {
     state.alerts[i].ttl -= dt;
@@ -146,12 +143,10 @@ function canMoveTo(x, y, halfW, halfH) {
   const top = Math.floor((y - halfH) / CELL_SIZE);
   const bottom = Math.floor((y + halfH - 1) / CELL_SIZE);
 
-  return (
-    !isSolidTile(left, top) &&
-    !isSolidTile(right, top) &&
-    !isSolidTile(left, bottom) &&
-    !isSolidTile(right, bottom)
-  );
+  for (let ty=top;ty<=bottom;ty++) for(let tx=left;tx<=right;tx++) {
+    if(isSolidTile(tx,ty))return false;
+  }
+  return true;
 }
 
 function isPlayerAtExit(x, y, halfW, halfH) {
@@ -167,6 +162,11 @@ function isPlayerAtExit(x, y, halfW, halfH) {
     const ty = Math.floor(py / CELL_SIZE);
     return getTileAt(tx, ty) === 3;
   });
+}
+
+function canEscape(player,state){
+  const {halfW,halfH}=getPlayerHalfExtents(player,state);
+  return state.stolenCount>=GAME_CONFIG.targetChocolate&&isPlayerAtExit(player.x,player.y,halfW,halfH);
 }
 
 function drawMap(ctx) {
@@ -189,6 +189,26 @@ function drawMap(ctx) {
 function createAudio() {
   let ctx = null;
   let muted = false;
+  let playing=false;
+  let ambienceStep=0,ambienceClock=0;
+  const clips={};
+  const src={music:'Game Music 02 full preview(1).mp3',steal:'chocolate collection(1).wav',lose:'player lose.wav',win:'mixkit-game-level-completed-2059.wav'};
+  if(typeof window.Audio==='function')for(const [key,name] of Object.entries(src)){
+    const a=new window.Audio('assets/audio/'+encodeURIComponent(name));
+    a.preload='auto';a.volume=key==='music'?.065:.58;a.loop=key==='music';clips[key]=a;
+    if((key==='music'||key==='steal')&&typeof a.addEventListener==='function')a.addEventListener('error',()=>{if(a.dataset?.fallback)return;if(a.dataset)a.dataset.fallback='1';a.src='assets/audio/'+encodeURIComponent(name.replace('(1)',''));a.load();if(key==='music')syncMusic();},{once:true});
+  }
+  function playClip(key){
+    const a=clips[key];if(muted||!a||a.error||a.readyState<2)return false;
+    try{a.currentTime=0;a.play().catch(()=>{});return true;}catch{return false;}
+  }
+  function syncMusic(){
+    const a=clips.music;if(!a)return;
+    if(playing&&!muted&&!a.error)a.play().catch(()=>{});
+    else a.pause();
+  }
+  function stopEffects(){for(const [k,a] of Object.entries(clips))if(k!=='music'){a.pause();try{a.currentTime=0;}catch{}}}
+
 
   function ensureContext() {
     if (muted) return null;
@@ -254,7 +274,18 @@ function createAudio() {
   }
 
   return {
+    tick(dt){
+      if(!playing||muted)return;
+      const a=clips.music;if(a&&!a.error&&a.readyState>=2&&!a.paused)return;
+      ambienceClock-=dt;if(ambienceClock>0)return;ambienceClock=.42;
+      const melody=[220,261.63,329.63,0,293.66,261.63,196,0,220,261.63,349.23,0,329.63,293.66,261.63,0];
+      const f=melody[ambienceStep++%melody.length];if(f)tone(f,f,.32,"sine",.012);
+    },
+    startRun(restart=false){playing=true;if(restart){stopEffects();if(clips.music)try{clips.music.currentTime=0;}catch{}}ensureContext();syncMusic();},
+    pauseRun(){playing=false;syncMusic();},
+    playWarning(){tone(600,400,.10,"triangle",.055);},
     playSteal() {
+      if(playClip("steal"))return;
       tone(520, 780, 0.07, 'square', 0.06, 0);
       tone(780, 1040, 0.08, 'triangle', 0.07, 0.05);
     },
@@ -267,18 +298,21 @@ function createAudio() {
       tone(340, 920, 0.14, 'triangle', 0.06, 0.02);
     },
     playEscape() {
+      playing=false;syncMusic();stopEffects();if(playClip("win"))return;
       tone(440, 440, 0.09, 'square', 0.06, 0);
       tone(554, 554, 0.09, 'square', 0.06, 0.09);
       tone(659, 659, 0.09, 'square', 0.06, 0.18);
       tone(880, 988, 0.22, 'triangle', 0.08, 0.27);
     },
     playCaught() {
+      playing=false;syncMusic();stopEffects();if(playClip("lose"))return;
       tone(420, 260, 0.14, 'sawtooth', 0.07, 0);
       tone(290, 140, 0.18, 'sawtooth', 0.07, 0.12);
       tone(150, 75, 0.28, 'square', 0.06, 0.26);
     },
     setMuted(value) {
       muted = Boolean(value);
+      if(muted){stopEffects();if(ctx)ctx.suspend().catch(()=>{});}else ensureContext();syncMusic();
     },
     isMuted() {
       return muted;
@@ -296,18 +330,19 @@ function createPlayer(x, y) {
     sprintMultiplier: 1.55,
     facing: 'down',
     spaceWasDown: false,
+    noiseTimer: 0,
   };
 }
 
 function getPlayerHalfExtents(player, state) {
   const extraVisualWidth = Math.min(state.stolenCount * 2, 28);
   const visualWidth = player.baseWidth + extraVisualWidth;
-  const collisionWidth = Math.min(player.baseWidth + state.stolenCount, 34);
+  const collisionWidth = Math.min(19 + state.stolenCount * .65, 28);
 
   return {
     visualWidth,
     halfW: collisionWidth / 2,
-    halfH: player.height / 2,
+    halfH: 10,
   };
 }
 
@@ -315,15 +350,22 @@ function getWeightSpeedMultiplier(stolenCount) {
   return Math.max(0.72, 1 - stolenCount * 0.025);
 }
 
+function distractionPoint(player) {
+  const angles={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};
+  const angle=angles[player.facing]??0;
+  const d=Math.max(0,traceGrid(player.x,player.y,angle,145)-12);
+  return [player.x+Math.cos(angle)*d,player.y+Math.sin(angle)*d];
+}
+
 function updatePlayer(player, keys, dt, state, audio) {
+  player.noiseTimer=Math.max(0,player.noiseTimer-dt);
   state.distractionCooldown = Math.max(0, state.distractionCooldown - dt);
 
   const spaceDown = keys.has(' ');
   if (spaceDown && !player.spaceWasDown && state.distractionCooldown === 0) {
     pushAlert(
       state,
-      player.x,
-      player.y,
+      ...distractionPoint(player),
       GAME_CONFIG.distractionRadius,
       'distraction',
       GAME_CONFIG.distractionTtlSec
@@ -346,7 +388,12 @@ function updatePlayer(player, keys, dt, state, audio) {
     dy *= inv;
   }
 
-  const sprinting = keys.has('shift');
+  const wantsSprint=keys.has("shift")&&(dx!==0||dy!==0);
+  if(state.stamina>=.30)state.sprintExhausted=false;
+  const sprinting=wantsSprint&&!state.sprintExhausted&&state.stamina>0;
+  state.sprinting=sprinting;
+  state.stamina=Math.max(0,Math.min(1,state.stamina+(sprinting?-dt*.34:dt*.19)));
+  if(state.stamina===0)state.sprintExhausted=true;
   const currentSpeed =
     player.speed *
     getWeightSpeedMultiplier(state.stolenCount) *
@@ -354,6 +401,7 @@ function updatePlayer(player, keys, dt, state, audio) {
 
   const stepX = dx * currentSpeed * dt;
   const stepY = dy * currentSpeed * dt;
+  const oldX=player.x,oldY=player.y;
   const { halfW, halfH } = getPlayerHalfExtents(player, state);
 
   if (stepX !== 0 && canMoveTo(player.x + stepX, player.y, halfW, halfH)) {
@@ -367,6 +415,10 @@ function updatePlayer(player, keys, dt, state, audio) {
   else if (dx > 0) player.facing = 'right';
   else if (dy < 0) player.facing = 'up';
   else if (dy > 0) player.facing = 'down';
+  const moved=Math.hypot(player.x-oldX,player.y-oldY);
+  player.walkCycle=(player.walkCycle||0)+moved*.16;
+  player.moving=moved>.01;
+  if(sprinting&&player.moving&&player.noiseTimer===0){pushAlert(state,player.x,player.y,175,"footsteps",1.1);player.noiseTimer=.7;}
 }
 
 function drawPlayer(ctx, player, state) {
@@ -395,12 +447,7 @@ function drawPlayer(ctx, player, state) {
 }
 
 function createChildren(count = 4) {
-  const spawns = [
-    [2.5, 1.5],
-    [7.5, 1.5],
-    [5.5, 6.5],
-    [12.5, 8.5],
-  ];
+  const spawns = [[5.5,7.5],[7.5,8.5],[12.5,7.5],[14.5,10.5],[5.5,11.5],[8.5,10.5],[13.5,11.5],[17.5,12.5],[6.5,2.5],[8.5,4.5],[12.5,3.5],[17.5,4.5]];
 
   return Array.from({ length: count }, (_, i) => {
     const [tx, ty] = spawns[i % spawns.length];
@@ -434,6 +481,8 @@ function updateChildren(children, player, keys, dt, state, audio) {
   let nearestDist = GAME_CONFIG.stealRadius;
 
   for (const child of children) {
+    child.stealFx=Math.max(0,(child.stealFx||0)-dt);
+    child.moving=false;
     if (child.cryTimer > 0) child.cryTimer = Math.max(0, child.cryTimer - dt);
 
     if (child.confuseTimer > 0) {
@@ -464,6 +513,9 @@ function updateChildren(children, player, keys, dt, state, audio) {
       const nextX = child.x + child.dirX * child.speed * dt;
       const nextY = child.y + child.dirY * child.speed * dt;
       if (canMoveTo(nextX, nextY, child.halfW, child.halfH)) {
+        const moved=Math.hypot(nextX-child.x,nextY-child.y);
+        child.walkCycle=(child.walkCycle||0)+moved*.22;
+        child.moving=moved>.01;
         child.x = nextX;
         child.y = nextY;
       } else {
@@ -473,7 +525,7 @@ function updateChildren(children, player, keys, dt, state, audio) {
     }
 
     const dist = Math.hypot(player.x - child.x, player.y - child.y);
-    if (child.hasChocolate && child.confuseTimer === 0 && dist <= nearestDist) {
+    if (child.hasChocolate && child.confuseTimer === 0 && dist <= nearestDist && hasLineOfSight(player.x,player.y,child.x,child.y)) {
       nearestDist = dist;
       nearestCandidate = child;
     }
@@ -489,7 +541,8 @@ function updateChildren(children, player, keys, dt, state, audio) {
       state.combo += 1;
       state.comboTimer = GAME_CONFIG.comboWindowSec;
       state.score += 100 * state.combo;
-      state.suspicion = Math.min(100, state.suspicion + 18);
+      state.suspicion = Math.min(100, state.suspicion + 12);
+      child.stealFx = 0.65;
       audio?.playSteal();
     }
     child.stealWasDown = stealDown;
@@ -569,14 +622,16 @@ function createGuards() {
     {
       name: GAME_CONFIG.chaserName,
       role: 'chaser',
-      x: 13.5 * CELL_SIZE,
-      y: 1.5 * CELL_SIZE,
+      faceAngle: Math.PI,
+      isSeeingPlayer: false,
+      x: 17.5 * CELL_SIZE,
+      y: 7.5 * CELL_SIZE,
       halfW: 14,
       halfH: 16,
-      patrolSpeed: 76,
-      chaseSpeed: 136,
+      patrolSpeed: 91,
+      chaseSpeed: 153,
       waypoints: sanitizeWaypoints(
-        [[13.5, 1.5], [13.5, 6.5], [8.5, 6.5], [8.5, 1.5]],
+        [[17.5,7.5],[14.5,9.5],[11.5,11.5],[12.5,7.5],[14.5,4.5],[17.5,2.5],[14.5,6.5]],
         GAME_CONFIG.chaserName
       ),
       wpIndex: 0,
@@ -587,14 +642,16 @@ function createGuards() {
     {
       name: GAME_CONFIG.investigatorName,
       role: 'investigator',
+      faceAngle: 0,
+      isSeeingPlayer: false,
       x: 1.5 * CELL_SIZE,
-      y: 8.5 * CELL_SIZE,
+      y: 6.5 * CELL_SIZE,
       halfW: 14,
       halfH: 16,
-      patrolSpeed: 68,
-      investigateSpeed: 108,
+      patrolSpeed: 84,
+      investigateSpeed: 138,
       waypoints: sanitizeWaypoints(
-        [[1.5, 8.5], [6.5, 8.5], [6.5, 4.5], [1.5, 4.5]],
+        [[1.5,6.5],[5.5,6.5],[5.5,3.5],[8.5,4.5],[5.5,9.5],[6.5,12.5],[2.5,10.5]],
         GAME_CONFIG.investigatorName
       ),
       wpIndex: 0,
@@ -610,22 +667,55 @@ function hasLineOfSight(x1, y1, x2, y2, maxRange = Infinity) {
   const dist = Math.hypot(dx, dy);
   if (dist > maxRange) return false;
 
-  const steps = Math.ceil(dist / 12);
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    const tx = Math.floor((x1 + dx * t) / CELL_SIZE);
-    const ty = Math.floor((y1 + dy * t) / CELL_SIZE);
-    if (isSolidTile(tx, ty)) return false;
-  }
-  return true;
+  if (dist<.01) return true;
+  return traceGrid(x1,y1,Math.atan2(dy,dx),dist)>=dist-.01;
 }
 
-function moveToward(guard, targetX, targetY, speed, dt) {
-  const angle = Math.atan2(targetY - guard.y, targetX - guard.x);
-  const stepX = Math.cos(angle) * speed * dt;
-  const stepY = Math.sin(angle) * speed * dt;
-  if (canMoveTo(guard.x + stepX, guard.y, guard.halfW, guard.halfH)) guard.x += stepX;
-  if (canMoveTo(guard.x, guard.y + stepY, guard.halfW, guard.halfH)) guard.y += stepY;
+// Continuous grid raycast: rendering and detection share the exact same wall edges.
+function traceGrid(x,y,angle,maxDistance) {
+  const dx=Math.cos(angle),dy=Math.sin(angle), eps=1e-9;
+  let tx=Math.floor(x/CELL_SIZE),ty=Math.floor(y/CELL_SIZE);
+  const sx=dx>=0?1:-1,sy=dy>=0?1:-1;
+  const ddx=Math.abs(dx)<eps?Infinity:CELL_SIZE/Math.abs(dx);
+  const ddy=Math.abs(dy)<eps?Infinity:CELL_SIZE/Math.abs(dy);
+  let nx=Math.abs(dx)<eps?Infinity:((sx>0?(tx+1)*CELL_SIZE:tx*CELL_SIZE)-x)/dx;
+  let ny=Math.abs(dy)<eps?Infinity:((sy>0?(ty+1)*CELL_SIZE:ty*CELL_SIZE)-y)/dy;
+  while(true){
+    const d=Math.min(nx,ny);if(d>=maxDistance)return maxDistance;
+    if(Math.abs(nx-ny)<eps){if(isSolidTile(tx+sx,ty)||isSolidTile(tx,ty+sy))return d;tx+=sx;ty+=sy;nx+=ddx;ny+=ddy;}
+    else if(nx<ny){tx+=sx;nx+=ddx;}else{ty+=sy;ny+=ddy;}
+    if(isSolidTile(tx,ty))return d;
+  }
+}
+
+// Follow complete tile centres, avoiding clipping at furniture corners.
+function moveToward(guard,targetX,targetY,speed,dt) {
+ const sx=Math.floor(guard.x/CELL_SIZE),sy=Math.floor(guard.y/CELL_SIZE),tx=Math.floor(targetX/CELL_SIZE),ty=Math.floor(targetY/CELL_SIZE);
+ let gx=targetX,gy=targetY;
+ if(guard.pathStep && Math.hypot(guard.x-guard.pathStep[0],guard.y-guard.pathStep[1])<.5)guard.pathStep=null;
+ if(!guard.pathStep && (sx!==tx||sy!==ty)){
+  const cx=(sx+.5)*CELL_SIZE,cy=(sy+.5)*CELL_SIZE;
+  if(Math.hypot(cx-guard.x,cy-guard.y)>1)guard.pathStep=[cx,cy];
+  else {
+   const key=(x,y)=>y*MAP_DATA[0].length+x,start=key(sx,sy),goal=key(tx,ty);
+   let q=[[sx,sy]],head=0,prev=new Map([[start,null]]);
+   while(head<q.length){let [x,y]=q[head++];if(key(x,y)===goal)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let nx=x+dx,ny=y+dy,k=key(nx,ny);if(!isSolidTile(nx,ny)&&!prev.has(k)){prev.set(k,[x,y]);q.push([nx,ny]);}}}
+   if(!prev.has(goal))return;
+   let x=tx,y=ty;while(prev.get(key(x,y))&&key(...prev.get(key(x,y)))!==start){[x,y]=prev.get(key(x,y));}
+   guard.pathStep=[(x+.5)*CELL_SIZE,(y+.5)*CELL_SIZE];
+  }
+ }
+ if(guard.pathStep)[gx,gy]=guard.pathStep;
+ const d=Math.hypot(gx-guard.x,gy-guard.y);if(d<.001)return;
+ const desired=Math.atan2(gy-guard.y,gx-guard.x);
+ const turn=Math.atan2(Math.sin(desired-guard.faceAngle),Math.cos(desired-guard.faceAngle));
+ guard.faceAngle+=Math.sign(turn)*Math.min(Math.abs(turn),dt*12);
+ const ox=guard.x,oy=guard.y;
+ const step=Math.min(d,speed*dt), dx=(gx-guard.x)/d*step,dy=(gy-guard.y)/d*step;
+ if(canMoveTo(guard.x+dx,guard.y,guard.halfW,guard.halfH))guard.x+=dx;
+ if(canMoveTo(guard.x,guard.y+dy,guard.halfW,guard.halfH))guard.y+=dy;
+ const moved=Math.hypot(guard.x-ox,guard.y-oy);guard.moving=moved>.01;guard.walkCycle=(guard.walkCycle||0)+moved*.16;
+ if(moved<.001)guard.pathStep=null;
 }
 
 function syncHotspotsFromAlerts(state) {
@@ -667,65 +757,105 @@ function findNearestAlert(alerts, guard, predicate = null) {
   return best;
 }
 
+const VISION_HALF_ANGLE = Math.PI * 55 / 180;
+
+function guardVisionRange(guard, phase) {
+  return (guard.role === 'chaser' ? 235 : 205) + phase * 11;
+}
+
+function guardVisionActive(guard, phase) {
+  return phase >= (guard.role === 'chaser' ? 0 : 1);
+}
+
+function guardCanSee(guard, player, phase) {
+  if (!guardVisionActive(guard, phase)) return false;
+  // Sample the visible player footprint rather than just its centre.
+  return [[0,0],[-9,0],[9,0],[0,-9],[0,9]].some(([ox,oy])=>{
+    const x=player.x+ox,y=player.y+oy;
+    const angle=Math.atan2(y-guard.y,x-guard.x)-guard.faceAngle;
+    const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
+    return Math.abs(delta)<=VISION_HALF_ANGLE && hasLineOfSight(guard.x,guard.y,x,y,guardVisionRange(guard,phase));
+  });
+}
+
+function visionRayLength(guard, angle, maxDistance) {
+  return traceGrid(guard.x,guard.y,angle,maxDistance);
+}
+
+function drawVisionCones(ctx, guards, state) {
+  for (const guard of guards) {
+    const active = guardVisionActive(guard, state.phase);
+    const alert = active && !!guard.confirmedDetection;
+    const warning=active&&(guard.detection||0)>0;
+    const amber=guard.role==='chaser';
+    const range = guardVisionRange(guard, state.phase);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(guard.x, guard.y);
+    for (let i = 0; i <= 100; i++) {
+      const angle = guard.faceAngle - VISION_HALF_ANGLE + i / 100 * VISION_HALF_ANGLE * 2;
+      const d = visionRayLength(guard, angle, range);
+      ctx.lineTo(guard.x + Math.cos(angle) * d, guard.y + Math.sin(angle) * d);
+    }
+    ctx.closePath();
+    ctx.fillStyle = alert ? 'rgba(228,67,78,0.29)' : warning ? 'rgba(255,175,94,0.24)' : active ? (amber?'rgba(249,213,130,0.23)':'rgba(230,166,197,0.22)') : 'rgba(249,213,130,0.055)';
+    ctx.strokeStyle = alert ? 'rgba(255,118,117,0.85)' : active ? (amber?'rgba(255,226,166,0.8)':'rgba(255,188,220,0.8)') : 'rgba(255,226,166,0.18)';
+    ctx.lineWidth = 1;
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+}
+
 function updateGuards(guards, player, dt, state) {
   syncHotspotsFromAlerts(state);
-  const phase = state.phase ?? 0;
-
-  for (const guard of guards) {
-    if (guard.role === 'chaser') {
-      const sightRange = GAME_CONFIG.zachSightRange + phase * 22;
-      const canSee =
-        phase >= 2 && hasLineOfSight(guard.x, guard.y, player.x, player.y, sightRange);
-
-      if (canSee) {
-        guard.lastKnownPlayer = { x: player.x, y: player.y };
-        guard.loseSightTimer = GAME_CONFIG.zachMemorySec;
-      } else if (guard.loseSightTimer > 0) {
-        guard.loseSightTimer = Math.max(0, guard.loseSightTimer - dt);
-        if (guard.loseSightTimer === 0) guard.lastKnownPlayer = null;
-      }
-
-      const boost = 1 + Math.max(0, phase - 2) * 0.06;
-      if (canSee) {
-        moveToward(guard, player.x, player.y, guard.chaseSpeed * boost, dt);
-      } else if (guard.lastKnownPlayer) {
-        const d = Math.hypot(
-          guard.lastKnownPlayer.x - guard.x,
-          guard.lastKnownPlayer.y - guard.y
-        );
-        if (d <= 12) guard.lastKnownPlayer = null;
-        else moveToward(guard, guard.lastKnownPlayer.x, guard.lastKnownPlayer.y, guard.chaseSpeed * 0.9, dt);
-      } else {
-        const alert = phase >= 2 ? findNearestAlert(state.alerts, guard) : null;
-        if (alert) moveToward(guard, alert.x, alert.y, guard.chaseSpeed * 0.85, dt);
-        else stepPatrol(guard, guard.patrolSpeed * boost, dt);
-      }
-    } else {
-      const boost = 1 + Math.max(0, phase - 3) * 0.05;
-      const cryAlert =
-        phase >= 3
-          ? findNearestAlert(state.alerts, guard, (a) => a.source === 'cry')
-          : null;
-
-      if (cryAlert) {
-        moveToward(guard, cryAlert.x, cryAlert.y, guard.investigateSpeed * boost, dt);
-      } else if (phase >= 3 && state.hotspots.length > 0) {
-        const target = state.hotspots[guard.hotspotIndex % state.hotspots.length];
-        if (Math.hypot(target.x - guard.x, target.y - guard.y) < 18) {
-          guard.hotspotIndex = (guard.hotspotIndex + 1) % state.hotspots.length;
-        } else {
-          moveToward(guard, target.x, target.y, guard.investigateSpeed * boost, dt);
-        }
-      } else {
-        stepPatrol(guard, guard.patrolSpeed * boost, dt);
-      }
+  state.suspicion=Math.max(0,state.suspicion-dt*.85);
+  const phase=state.phase??0;
+  // Share only verified sightings, never the player's invisible live position.
+  for(const guard of guards){
+    guard.moving=false;
+    const sees=guardCanSee(guard,player,phase);
+    guard.inVision=sees;
+    guard.detection=Math.max(0,Math.min(1,(guard.detection||0)+(sees?dt*(2.7+state.suspicion*.012):-dt*.9)));
+    if(guard.detection>=1)guard.confirmedDetection=true;
+    if(guard.detection<=0)guard.confirmedDetection=false;
+    guard.isSeeingPlayer=sees&&!!guard.confirmedDetection;
+    if(sees)state.suspicion=Math.min(100,state.suspicion+dt*8);
+    if(guard.isSeeingPlayer){
+      guard.lastKnownPlayer={x:player.x,y:player.y};
+      guard.loseSightTimer=GAME_CONFIG.zachMemorySec;
+      state.teamIntel={x:player.x,y:player.y,source:guard.name,ttl:4};
+    }else{
+      guard.loseSightTimer=Math.max(0,(guard.loseSightTimer||0)-dt);
+      if(!guard.loseSightTimer)guard.lastKnownPlayer=null;
     }
-
-    if (Math.hypot(player.x - guard.x, player.y - guard.y) <= GAME_CONFIG.catchRadius) {
-      state.status = 'gameover';
-      state.endReason = 'caught';
-      state.caughtBy = guard.name;
-      return;
+  }
+  state.threat=guards.some(g=>g.confirmedDetection||g.loseSightTimer>0)?'chase':guards.some(g=>g.detection>0)?'warning':'clear';
+  for(const guard of guards){
+    const active=guardVisionActive(guard,phase);
+    const chaseSpeed=(guard.chaseSpeed||guard.investigateSpeed)*(1+phase*.035);
+    const patrolSpeed=guard.patrolSpeed*(1+phase*.055);
+    const alert=active?findNearestAlert(state.alerts,guard):null;
+    const bait=active?findNearestAlert(state.alerts,guard,a=>a.source==='distraction'):null;
+    let target=null,speed=patrolSpeed;
+    if(guard.isSeeingPlayer){target=player;speed=chaseSpeed;guard.mode='chase';}
+    else if(guard.inVision){const angle=Math.atan2(player.y-guard.y,player.x-guard.x);const delta=Math.atan2(Math.sin(angle-guard.faceAngle),Math.cos(angle-guard.faceAngle));guard.faceAngle+=Math.sign(delta)*Math.min(Math.abs(delta),dt*9);guard.mode='suspect';}
+    else if(bait){target=bait;speed=chaseSpeed*.82;guard.mode='investigate';}
+    else if(active&&guard.lastKnownPlayer){
+      target=guard.lastKnownPlayer;speed=chaseSpeed*.90;guard.mode='search';
+      if(Math.hypot(guard.x-target.x,guard.y-target.y)<15){guard.faceAngle+=dt*3;target=null;}
+    }else if(active&&state.teamIntel&&state.teamIntel.source!==guard.name){
+      target=state.teamIntel;speed=chaseSpeed*.92;guard.mode='assist';
+      if(Math.hypot(guard.x-target.x,guard.y-target.y)<16){guard.faceAngle+=dt*2;target=null;}
+    }else if(alert){target=alert;speed=chaseSpeed*.85;guard.mode='investigate';}
+    else if(active&&phase>=4&&guard.role==='investigator'&&state.stolenCount>=GAME_CONFIG.targetChocolate){
+      target={x:11.5*CELL_SIZE,y:12.5*CELL_SIZE};speed=patrolSpeed;guard.mode='block';
+      if(Math.hypot(guard.x-target.x,guard.y-target.y)<12){guard.faceAngle=-Math.PI/2;target=null;}
+    }else if(active&&guard.role==='investigator'&&state.hotspots.length&&phase>=2){
+      target=state.hotspots[guard.hotspotIndex%state.hotspots.length];
+      if(Math.hypot(guard.x-target.x,guard.y-target.y)<18){guard.hotspotIndex=(guard.hotspotIndex+1)%state.hotspots.length;target=null;}
+      speed=chaseSpeed*.72;guard.mode='search';
+    }else {guard.mode='patrol';stepPatrol(guard,patrolSpeed,dt);}
+    if(target)moveToward(guard,target.x,target.y,speed,dt);
+    if(active&&Math.hypot(player.x-guard.x,player.y-guard.y)<=GAME_CONFIG.catchRadius&&hasLineOfSight(guard.x,guard.y,player.x,player.y)){
+      state.status='gameover';state.endReason='caught';state.caughtBy=guard.name;return;
     }
   }
 }
@@ -743,32 +873,7 @@ function drawGuards(ctx, guards) {
 }
 
 function buildNewspaperEdition(state) {
-  const count = state.stolenCount;
-  const score = state.score;
-  const who = state.caughtBy || 'Party Security';
-
-  if (state.endReason === 'escaped') {
-    return {
-      headline:
-        count >= 8
-          ? 'CHOCOLATE KINGPIN VANISHES INTO THE NIGHT'
-          : 'LOCAL FUGITIVE SLIPS OUT WITH THE LOOT',
-      subhead: `${GAME_CONFIG.playerName} escaped with ${count} chocolate${count === 1 ? '' : 's'} and a ${score}-point haul.`,
-      body: `Witnesses report a suspiciously wide silhouette waddling past the front gate. ${GAME_CONFIG.chaserName} and ${GAME_CONFIG.investigatorName} remain on high alert.`,
-    };
-  }
-  if (state.endReason === 'timeout') {
-    return {
-      headline: `LOCKDOWN SIRENS TRAP ${GAME_CONFIG.playerName.toUpperCase()} AT THE CAKE TABLE`,
-      subhead: `Clock expired with ${count} chocolate${count === 1 ? '' : 's'} stolen (${score} pts).`,
-      body: `${state.hotspots.length} theft zones are now under forensic frosting review.`,
-    };
-  }
-  return {
-    headline: `${who.toUpperCase()} TACKLES ${GAME_CONFIG.playerName.toUpperCase()} IN FROSTING BUST`,
-    subhead: `Apprehended with ${count} chocolate${count === 1 ? '' : 's'} and ${score} pts.`,
-    body: `Children are still crying in the hallway while ${who} confiscates the evidence.`,
-  };
+  return { headline: state.endReason === 'escaped' ? 'You escaped with ' + state.stolenCount + ' chocolate' + (state.stolenCount===1?'!':'s!') : state.endReason === 'timeout' ? "Time's up!" : (state.caughtBy || 'A guard') + ' caught you!', subhead:'', body:'' };
 }
 
 function warnMissingIds(ids) {
@@ -823,22 +928,31 @@ function createUI({ onStart, onTogglePause, onRestart, onToggleMute }, ids = DOM
       const key = [
         state.status, state.endReason, Math.ceil(state.timeLeft), state.phase,
         state.stolenCount, state.score, state.combo, Math.round(state.suspicion),
-        state.distractionCooldown.toFixed(1), state.caughtBy, state.hotspots.length,
+        state.distractionCooldown.toFixed(1), state.caughtBy, state.hotspots.length, state.threat, Math.round(state.stamina*100),
         isMuted ? 1 : 0,
       ].join('|');
       if (key === lastKey) return;
       lastKey = key;
 
       if (els.time) els.time.textContent = `${Math.ceil(state.timeLeft)}s`;
-      if (els.phase) els.phase.textContent = PHASE_LABELS[state.phase] ?? 'Chaos';
+      if (els.phase) els.phase.textContent = state.threat==='chase'?'CHASE — break line of sight':state.threat==='warning'?'SPOTTED — get behind cover':state.stolenCount>=GAME_CONFIG.targetChocolate?'EXIT OPEN — escape!':(['Zach is patrolling','Both guards are watching','Search intensifies','High alert','Exit is watched','Lockdown'][state.phase]);
+      if(els.phase)els.phase.setAttribute('data-threat',state.threat);
+      document.getElementById('stage')?.setAttribute('data-threat',state.threat);
+      document.getElementById('hudTime')?.setAttribute('data-urgent',String(state.timeLeft<=15));
+      const staminaFill=document.getElementById('staminaFill');if(staminaFill)staminaFill.style.width=Math.round(state.stamina*100)+'%';
+      const staminaText=document.getElementById('staminaText');if(staminaText)staminaText.textContent=state.sprintExhausted?'Recovering':Math.round(state.stamina*100)+'%';
       if (els.stolen) els.stolen.textContent = String(state.stolenCount);
       if (els.score) els.score.textContent = String(state.score);
       if (els.combo) els.combo.textContent = state.combo > 1 ? `x${state.combo}` : 'x1';
       if (els.suspicion) els.suspicion.textContent = `${Math.round(state.suspicion)}%`;
+      const timeFill=document.getElementById('timeFill');
+      const suspicionFill=document.getElementById('suspicionFill');
+      if(timeFill)timeFill.style.width=`${Math.max(0,state.timeLeft/GAME_CONFIG.durationSec*100)}%`;
+      if(suspicionFill)suspicionFill.style.width=`${state.suspicion}%`;
       if (els.cooldown) {
         els.cooldown.textContent = state.distractionCooldown > 0
-          ? `${state.distractionCooldown.toFixed(1)}s`
-          : 'Ready [Space]';
+          ? `Distract · ${state.distractionCooldown.toFixed(1)}s`
+          : 'Distract [Space]';
       }
       if (muteBtn) {
         muteBtn.textContent = isMuted ? 'Unmute' : 'Mute';
@@ -852,25 +966,17 @@ function createUI({ onStart, onTogglePause, onRestart, onToggleMute }, ids = DOM
 
       if (state.status === 'gameover') {
         const paper = buildNewspaperEdition(state);
+        const pic=document.getElementById('resultSprite');if(pic)pic.src='assets/characters/'+(state.caughtBy==='Zach'?'zach':state.caughtBy==='Meghana'?'meghana':'mihi')+'.png';
         if (els.headline) els.headline.textContent = paper.headline;
         if (els.subhead) els.subhead.textContent = paper.subhead;
         if (els.body) els.body.textContent = paper.body;
-        if (els.hotspots) els.hotspots.textContent = `Hotspots logged: ${state.hotspots.length}`;
+        if (els.hotspots) els.hotspots.textContent = "";
       }
     },
   };
 }
 
-function findSafeSpawn(mapData) {
-  for (let row = 0; row < mapData.length; row++) {
-    for (let col = 0; col < mapData[row].length; col++) {
-      if (mapData[row][col] === 0) {
-        return { x: (col + 0.5) * CELL_SIZE, y: (row + 0.5) * CELL_SIZE };
-      }
-    }
-  }
-  return { x: CELL_SIZE * 1.5, y: CELL_SIZE * 1.5 };
-}
+function findSafeSpawn() { return {x: 9.5 * CELL_SIZE, y: 12.5 * CELL_SIZE}; }
 
 function bootGame() {
   warnMissingIds(DOM_IDS);
@@ -883,12 +989,13 @@ function bootGame() {
   ctx.imageSmoothingEnabled = false;
   canvas.width = MAP_DATA[0].length * CELL_SIZE;
   canvas.height = MAP_DATA.length * CELL_SIZE;
+  ctx.imageSmoothingEnabled = false;
 
   const audio = createAudio();
   let state = createInitialState();
   let spawn = findSafeSpawn(MAP_DATA);
   let player = createPlayer(spawn.x, spawn.y);
-  let children = createChildren(4);
+  let children = createChildren(12);
   let guards = createGuards();
   let prevStatus = state.status;
   const keys = new Set();
@@ -898,12 +1005,13 @@ function bootGame() {
     state = createInitialState();
     spawn = findSafeSpawn(MAP_DATA);
     player = createPlayer(spawn.x, spawn.y);
-    children = createChildren(4);
+    children = createChildren(12);
     guards = createGuards();
     prevStatus = 'menu';
     keys.clear();
     state.status = nextStatus;
     lastTime = performance.now();
+    audio.startRun(true);
     ui.resetCache();
     ui.render(state, audio.isMuted());
   }
@@ -912,6 +1020,7 @@ function bootGame() {
     if (state.status === 'menu') {
       state.status = 'playing';
       lastTime = performance.now();
+      audio.startRun();
       ui.render(state, audio.isMuted());
     }
   }
@@ -919,10 +1028,12 @@ function bootGame() {
   function onTogglePause() {
     if (state.status === 'playing') {
       state.status = 'paused';
+      audio.pauseRun();
       keys.clear();
       ui.render(state, audio.isMuted());
     } else if (state.status === 'paused') {
       state.status = 'playing';
+      audio.startRun();
       lastTime = performance.now();
       ui.render(state, audio.isMuted());
     }
@@ -949,6 +1060,8 @@ function bootGame() {
       onTogglePause();
       return;
     }
+    if(key==='r'&&!e.repeat&&(state.status==='gameover'||state.status==='paused')){e.preventDefault();onRestart();return;}
+    if(key==='enter'&&!e.repeat&&state.status==='menu'){e.preventDefault();onStart();return;}
     if (key === 'm' && !e.repeat) {
       e.preventDefault();
       onToggleMute();
@@ -961,53 +1074,64 @@ function bootGame() {
       e.preventDefault();
       if (key === ' ' && isButtonFocus) {
         e.target.blur();
-        return;
       }
     }
     keys.add(key);
   });
 
+  for(const btn of document.querySelectorAll('[data-key]')){
+    const key=btn.dataset.key;
+    btn.addEventListener('pointerdown',e=>{if(state.status!=='playing')return;e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(key);});
+    const release=()=>keys.delete(key);
+    btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',release);
+  }
+
   window.addEventListener('keyup', (e) => {
     if (!e.key) return;
     keys.delete(e.key.toLowerCase());
   });
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur', () => {keys.clear();if(state.status==='playing')onTogglePause();});
 
   function gameLoop(timestamp) {
     const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
     lastTime = timestamp;
 
     if (state.status === 'playing') {
+      audio.tick(dt);
       state.timeLeft = Math.max(0, state.timeLeft - dt);
       if (state.timeLeft === 0) {
         state.status = 'gameover';
         state.endReason = 'timeout';
       }
 
+      if(state.status === "playing") {
       updateAlerts(state, dt);
       updatePlayer(player, keys, dt, state, audio);
       updateChildren(children, player, keys, dt, state, audio);
+      const oldThreat=state.threat;
       if (state.status === 'playing') updateGuards(guards, player, dt, state);
+      if(oldThreat==='clear'&&state.threat!=='clear')audio.playWarning();
       if (state.status === 'playing') {
-        const { halfW, halfH } = getPlayerHalfExtents(player, state);
-        if (state.stolenCount > 0 && isPlayerAtExit(player.x, player.y, halfW, halfH)) {
+        if (canEscape(player,state)) {
           state.status = 'gameover';
           state.endReason = 'escaped';
         }
       }
     }
 
+    }
+
     if (state.status === 'gameover' && prevStatus !== 'gameover') {
       if (state.endReason === 'escaped') audio.playEscape();
-      else if (state.endReason === 'caught') audio.playCaught();
+      else audio.playCaught();
     }
     prevStatus = state.status;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawMap(ctx);
-    drawChildren(ctx, children, player);
-    drawGuards(ctx, guards);
-    drawPlayer(ctx, player, state);
+    drawVisionCones(ctx, guards, state);
+    if(typeof drawScene==='function') drawScene(ctx,children,guards,player,state);
+    else {drawChildren(ctx, children, player);drawGuards(ctx, guards);drawPlayer(ctx, player, state);}
 
     ui.render(state, audio.isMuted());
     requestAnimationFrame(gameLoop);
@@ -1022,3 +1146,5 @@ if (document.readyState === 'loading') {
 } else {
   bootGame();
 }
+
+

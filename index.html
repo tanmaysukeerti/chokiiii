@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mihi's Chocolate Heist</title>
+<link rel="stylesheet" href="mihi.css">
+</head>
+<body>
+<main class="game">
+  <header class="mast">
+    <h1>Mihi's Chocolate Heist</h1>
+    <div class="actions"><button id="muteBtn" class="quiet" aria-pressed="false">Mute</button><button id="pauseBtn" class="quiet">Pause</button></div>
+  </header>
+  <div id="hud" class="hud is-hidden">
+    <div class="loot"><img src="assets/props/chocolate.png" alt="" aria-hidden="true"><div><span class="hint">Chocolate</span><strong id="hudStolen">0</strong><span class="total"> / 6</span></div></div>
+    <div class="time"><span class="hint">Time left</span><strong id="hudTime">90s</strong><div class="meter"><i id="timeFill"></i></div></div>
+    <div class="suspicion"><span class="hint">Suspicion <b id="hudSuspicion">0%</b></span><div class="meter"><i id="suspicionFill"></i></div></div>
+    <div class="stamina"><span class="hint">Sprint <b id="staminaText">100%</b></span><div class="meter"><i id="staminaFill"></i></div></div>
+    <div class="score"><span class="hint">Score</span><strong id="hudScore">0</strong><small id="hudCombo">x1</small></div>
+    <div class="phase-line"><span id="hudPhase">Calm Entry</span><span id="hudCooldown">Ready [Space]</span></div>
+  </div>
+  <section class="stage" id="stage" aria-label="Game">
+    <canvas id="gameCanvas" width="960" height="672" aria-label="Birthday party map"></canvas>
+    <div id="menuOverlay" class="overlay">
+      <div class="menu start-menu"><img class="hero-sprite" src="assets/characters/mihi.png" alt=""><p class="difficulty">HARDCORE MODE</p><h2>Chocolate heist.</h2><p>Steal 6 chocolates and get out. Stay out of sight.</p><button id="startBtn" class="primary">Start heist <span aria-hidden="true">↵</span></button></div>
+    </div>
+    <div id="pauseOverlay" class="overlay is-hidden"><div class="menu"><h2>Paused</h2><button class="primary" id="resumeBtn">Resume</button><button class="quiet" data-action="restart">Restart</button></div></div>
+    <div id="gameOverOverlay" class="overlay is-hidden"><div class="menu"><img id="resultSprite" class="hero-sprite" src="assets/characters/mihi.png" alt=""><h2 id="paperHeadline"></h2><span hidden id="paperSubhead"></span><span hidden id="paperBody"></span><span hidden id="paperHotspots"></span><button class="primary" data-action="restart">Play again <span aria-hidden="true">R</span></button></div></div>
+  </section>
+  <footer class="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>E</kbd> Steal</span><span><kbd>Shift</kbd> Sprint (noisy)</span><span><kbd>Space</kbd> Distract</span><span><kbd>Esc</kbd> Pause</span></footer>
+  <div class="touch-controls" aria-label="Touch controls"><div class="dpad"><button data-key="w" class="up" aria-label="Up">▲</button><button data-key="a" class="left" aria-label="Left">◀</button><button data-key="s" class="down" aria-label="Down">▼</button><button data-key="d" class="right" aria-label="Right">▶</button></div><div class="touch-actions"><button data-key="e">Steal</button><button data-key="shift">Sprint</button><button data-key=" ">Distract</button></div></div>
+</main>
+<script src="mihi.js"></script><script src="art.js"></script>
+</body></html>
